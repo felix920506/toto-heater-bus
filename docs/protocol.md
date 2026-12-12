@@ -125,6 +125,10 @@ Raw sequence (heartbeats omitted, all checksums ok). Log: `logs/bus-20261212-205
 | 13.533 | unit→panel | `cmd 0080 [05 0D 00]` ×2 | |
 | 13.695 | unit→panel | `cmd 0005 [FF FF FF]` | back to normal traffic |
 
+After the re-plug the panel's per-mode/level timer memory was **reset to defaults**:
+21:05:37 換氣 強 → 180 (was 連續), 21:05:40 換氣 弱 → 180 (was 5 min). So that memory lives in
+the panel's volatile RAM (consistent with the panel's `cmd 0016` block being all `FF`).
+
 ### Working hypotheses from the handshake
 - `cmd 0007` = identity/version exchange; common prefix `00 09 03 07`, last two bytes per device
   (panel `02 03`, unit `15 0D`).
