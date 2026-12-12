@@ -87,6 +87,22 @@ Timer expiry (seen 20:48:19, 換氣 弱 / 5 min): remaining went `00 01` → uni
 Unverified: whether the panel LEDs follow the unit's status echo or the button itself (video
 timestamps are only to the second; the echo normally arrives ~50 ms after the command).
 
+## Behaviour with the panel unplugged (test 20:49–20:54, 換氣 弱 / 5 min)
+- Bus idle (after divider) drops from ~5.0 V to ~4.6 V → use a 4.0 V threshold
+  (`tools/bus_watch.py --threshold 4.0`); 0 checksum errors in 739 frames.
+- `CC 18` and `CC 20` heartbeats continue unchanged → both are sent by the **unit**
+  (likely polling addresses 0x18 and 0x20; 0x20 = panel, 0x18 = unknown / unused slot).
+- Unit `TC` messages are no longer ACKed → each is sent **3×, ~115 ms apart**, then dropped.
+  The ~9.9 s status and ~60 s `cmd 0005` keep their schedule.
+- ~50 s after the last panel ACK (20:49:56) the unit, once (3× retry):
+  `54 43 21 20 00 80 03 08 00 00 9D` — `cmd 0080` with **len 3**, data `08 00 00`
+  (meaning unknown; possibly a "panel lost" / error code).
+- From then on, every ~9.93 s, single-shot (no retries): `54 43 2F 20 00 06 00 14`
+  — source **0x2F** → 0x20, `cmd 0006`, no data (looks like a discovery / "panel present?" probe).
+- The timer keeps counting without the panel; at expiry (20:54:05.6, set at 20:49:06) the unit
+  turns itself off and sends the normal off status `00 00 00 FF FF FF FF` (3×).
+
 ## Still to map
-- Meaning of `cmd 0005` and of the `CC 18`/`CC 20` heartbeat.
+- Meaning of `cmd 0005`, of the `CC` poll payload, of `cmd 0080 len 3 [08 00 00]`, and of
+  `2F→20 cmd 0006`; what the panel answers to the probe on re-plug.
 - Panel→unit frame can be ACKed in < 3 ms: split frames by length field, not only by idle gap.
