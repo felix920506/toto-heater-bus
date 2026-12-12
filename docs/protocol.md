@@ -81,6 +81,9 @@ Evidence (20:43:18): 換氣 強 on 連續 → 換氣 again → `11 03 00 03 00` 
 the same timer (換氣 180/180, 暖房 60/60).
 
 The unit answers every panel command with ACK + a `cmd 0080` status echo (byte 1 = `00`).
+While a timer runs, the unit sends an extra status frame each time the remaining minutes change.
+Timer expiry (seen 20:48:19, 換氣 弱 / 5 min): remaining went `00 01` → unit status
+`00 00 00 FF FF FF FF` (off) — no `00 00` frame, no panel command, no special expiry message.
 Unverified: whether the panel LEDs follow the unit's status echo or the button itself (video
 timestamps are only to the second; the echo normally arrives ~50 ms after the command).
 
