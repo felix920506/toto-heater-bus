@@ -102,7 +102,39 @@ timestamps are only to the second; the echo normally arrives ~50 ms after the co
 - The timer keeps counting without the panel; at expiry (20:54:05.6, set at 20:49:06) the unit
   turns itself off and sends the normal off status `00 00 00 FF FF FF FF` (3×).
 
+## Re-plug handshake (panel reconnected 20:57:55)
+Raw sequence (heartbeats omitted, all checksums ok). Log: `logs/bus-20261212-205020.jsonl`.
+
+1. Panel announces itself unprompted, ×3, **not ACKed**: `20→21 cmd 0007 [00 09 03 07 02 03]`.
+2. 20:58:01.9 unit probe (`2F→20 cmd 0006`) → panel answers `cmd 0007` within 36 ms, still not
+   ACKed. Unit then sends off-status ×3, `0080 [08 00 00]`, off-status ×2 — the panel ACKs each,
+   but the unit resends anyway (it isn't processing ACKs from an unregistered panel yet).
+3. 20:58:11.8 next probe → full handshake:
+
+| time | dir | frame | notes |
+|------|-----|-------|-------|
+| 11.844 | unit(2F)→20 | `cmd 0006` | probe |
+| 11.885 | panel→unit | `cmd 0007 [00 09 03 07 02 03]` | panel identity — **now ACKed** |
+| 11.938 | unit→panel | `cmd 0007 [00 09 03 07 15 0D]` | unit identity (ACKed) |
+| 11.975 | panel→unit | `cmd 0080 [06 0D]` | len 2 |
+| 12.052 | unit→panel | `cmd 0015` (len 0) | request |
+| 12.175 | panel→unit | `cmd 0016 [00 FF FF FF FF FF]` | reply; 0015/0016 then repeat ~9× interleaved (collisions/retries) |
+| 12.985 | unit→panel | `cmd 0016 [00 20 00 00 00 36]` | |
+| 13.142 | unit→panel | `cmd 0080 [08 00 00]` ×3 | each ACKed |
+| 13.481 | unit→panel | `cmd 0080 [00 00 00 FF FF FF FF]` | operating state: off |
+| 13.533 | unit→panel | `cmd 0080 [05 0D 00]` ×2 | |
+| 13.695 | unit→panel | `cmd 0005 [FF FF FF]` | back to normal traffic |
+
+### Working hypotheses from the handshake
+- `cmd 0007` = identity/version exchange; common prefix `00 09 03 07`, last two bytes per device
+  (panel `02 03`, unit `15 0D`).
+- `cmd 0080` = generic "property" write/report; **data byte 0 = property id**, length depends on it:
+  `00` = operating state (7 bytes, decoded above), `05` = `0D 00`, `06` = `0D` (from panel),
+  `08` = `00 00` (sent on every link change — lost and re-established — so probably a
+  status/error property, not "panel lost" per se).
+- `cmd 0015` (len 0) = request, `cmd 0016` (len 6) = data block reply; meaning unknown.
+
 ## Still to map
-- Meaning of `cmd 0005`, of the `CC` poll payload, of `cmd 0080 len 3 [08 00 00]`, and of
-  `2F→20 cmd 0006`; what the panel answers to the probe on re-plug.
+- Meaning of `cmd 0005`, of the `CC` poll payload, of `cmd 0080` properties 05/06/08, and of
+  the `cmd 0007` identity bytes and the `cmd 0015/0016` data block.
 - Panel→unit frame can be ACKed in < 3 ms: split frames by length field, not only by idle gap.
