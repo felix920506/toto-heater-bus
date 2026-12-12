@@ -87,3 +87,6 @@ All from 2026-12-12; JSONL lines are `{"wall", "t", "hex", "ck"}` (one decoded f
 properties `05`/`06`/`08`, and the `0007`/`0015`/`0016` registration data never changed during
 these tests. They may only change during a fault or a long 暖房 run. Details are in
 [docs/protocol.md §6](docs/protocol.md#6-open-questions).
+
+## License
+MIT. See [LICENSE](LICENSE).
