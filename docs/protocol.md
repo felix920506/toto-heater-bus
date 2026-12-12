@@ -48,7 +48,7 @@ Timer special values (bytes 3–6): `FF FF FF FF` = off, `FE FE FE FE` = 連續 
 | 180 | `03 00 03 00` |
 | 連續 | `FE FE FE FE` |
 Order: 5 → 15 → 30 → 60 → 180 → 連續 → 5 … (confirmed 2026-12-12, bus log + IMG_9013.MOV).
-Starting a mode from off reuses that mode's last timer (換氣 started with 連續 after it had
+Starting a mode from off reuses that mode/level's last timer (換氣 started with 連續 after it had
 been set to 連續 earlier; confirmed on panel LEDs in IMG_9013.MOV) — first-ever defaults seen: 換氣/乾燥 180, 暖房/涼風 60.
 
 ### Modes (byte 2) — high nibble = mode, low nibble = level (2 = 強, 1 = 弱)
@@ -74,8 +74,11 @@ Confirmed 2026-12-12 against the bus log + video IMG_9009.MOV (panel LEDs).
 | 乾燥 | `00 03 22 03 00 03 00` → 180 min |
 | 涼風 | `00 03 42 01 00 01 00` → 60 min |
 
-Pressing the active mode's button again only toggles 強/弱 (low nibble); the timer bytes are
-kept. Switching to a different mode loads that mode's last-used timer (see 定時 cycle).
+Pressing the active mode's button again toggles 強/弱 (low nibble). The panel remembers a timer
+per mode **and level**: every mode/level change loads that combination's last-used timer.
+Evidence (20:43:18): 換氣 強 on 連續 → 換氣 again → `11 03 00 03 00` (換氣 弱's last timer was
+180, from 20:34). Earlier 強→弱 toggles only looked timer-preserving because both levels had
+the same timer (換氣 180/180, 暖房 60/60).
 
 The unit answers every panel command with ACK + a `cmd 0080` status echo (byte 1 = `00`).
 Unverified: whether the panel LEDs follow the unit's status echo or the button itself (video
