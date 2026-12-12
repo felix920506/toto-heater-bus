@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Live decoder for the heater control-panel bus (Sipeed SLogic16 U3 on D0).
 
-Bus facts (measured 2026-12-12):
-  * 12 V single-wire, half-duplex; seen through a divider: idle ~5 V, low ~3.5 V
-    -> analyzer threshold must sit between them (default 4.3 V).
+Bus facts (measured 2026-12-12; full notes in docs/protocol.md):
+  * 12 V single-wire, half-duplex; seen through a divider: idle ~5 V (~4.6 V with the
+    panel unplugged), low ~3.5 V -> default analyzer threshold 4.0 V.
   * UART 9600 baud, 8N1, idle high.
   * Every frame checksums to 0: sum(all bytes) & 0xFF == 0 (last byte = -sum).
   * Frame families:
-      CC <id> 03 00 00 33 <ck>                         heartbeat pair every ~1.015 s
-      54 43 ("TC") <a> <b> 00 <cmd> <len> <data*len> <ck>
-          cmd 01 len 0 looks like an ACK (sent back with <a>/<b> swapped)
+      CC <addr> 03 00 00 33 <ck>                       unit heartbeat/poll, ~1.015 s
+      54 43 ("TC") <src> <dst> 00 <cmd> <len> <data*len> <ck>
+          0x20 = panel, 0x21 = unit; cmd 0001 = ACK; cmd 0080 = property write/report
 
 Usage:
   tools/bus_watch.py                # live, hides repeats of frames seen in the last 12 s
@@ -82,7 +82,7 @@ def main():
     ap.add_argument("--all", action="store_true", help="don't hide repeated frames")
     ap.add_argument("--window", type=float, default=12.0,
                     help="hide a frame identical to one seen within this many seconds (default 12; covers the 1 s heartbeat and the ~9.9 s 0080 status)")
-    ap.add_argument("--threshold", default="4.3", help="logic threshold in volts (default 4.3)")
+    ap.add_argument("--threshold", default="4.0", help="logic threshold in volts (default 4.0)")
     ap.add_argument("--channel", default="D0")
     ap.add_argument("--sigrok", default="sigrok-cli-slogic")
     args = ap.parse_args()
