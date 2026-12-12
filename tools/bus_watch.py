@@ -34,7 +34,7 @@ def describe(bs):
         return ck, f"TC {a:02X}>{b:02X} cmd={hi:02X}{cmd:02X}{name} len={ln}{lflag} data=[{' '.join(f'{x:02X}' for x in data)}]"
     if len(bs) >= 3 and bs[0] == 0xCC:
         return ck, f"CC id={bs[1]:02X} data=[{' '.join(f'{x:02X}' for x in bs[2:-1])}]"
-    return ck, "unknown"
+    return "JNK", "unknown / noise (not a CC or TC frame)"
 
 
 class Framer:
